@@ -2,7 +2,7 @@
 
 Full documentation for [Status Portal](https://github.com/Adam4125-officiel/Status-Portal) — a personal status portal for a home server (Jellyfin, *Arr stack, Jellyseerr, SMB...), managed entirely from an admin panel in the browser, no Flask knowledge required.
 
-The [README](https://github.com/Adam4125-officiel/Status-Portal#readme) has a quick start and the feature list. This wiki covers everything else, in depth.
+The [README](https://github.com/Adam4125-officiel/Status-Portal#readme) has a quick start and the feature list, and the **[project website](https://adam4125-officiel.github.io/Status-Portal/)** has a visual overview with screenshots. This wiki covers everything else, in depth.
 
 ## Pages
 

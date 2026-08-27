@@ -1,5 +1,6 @@
 ## Status Portal
 
+- [Website](https://adam4125-officiel.github.io/Status-Portal/)
 - [Home](Home)
 - [Installation & Setup](Installation-and-Setup)
 - [Configuration Reference](Configuration-Reference)
