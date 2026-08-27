@@ -8,6 +8,8 @@ The public page auto-refreshes on its own (see `PORTAL_PUBLIC_REFRESH_SECONDS` i
 [Configuration Reference](Configuration-Reference)), has a light/dark theme toggle, and its content
 sections (services, incidents, resources, VMs...) can be reordered from Settings.
 
+![The Services list in /admin](images/admin-dashboard-desktop.png)
+
 - **Services**: add/edit your services (Jellyfin, SMB...), with an optional main link
   (leave it blank to hide the public "Open" button), icon, status, group/category, and
   any number of extra links (Tailscale, LAN, external domain...). Turn on "auto-check"
@@ -139,6 +141,15 @@ small script converts it in the browser, since the server has no way to know a
 visitor's timezone. If JavaScript is unavailable, it falls back to showing the UTC
 time with a "UTC" label instead of silently showing the wrong time.
 
+An incident's timeline, as visitors see it on the public page:
+
+![An incident with its timeline of updates](images/incident-detail-desktop.png)
+
+The Notification channels page (`/admin/notifications`), showing which push channels
+are configured:
+
+![Notification channels page](images/admin-notifications-desktop.png)
+
 ## Discord Bot (optional, separate from the webhook notifications above)
 
 `/admin/discord-bot` configures a real Discord bot connection that can:
@@ -244,6 +255,8 @@ Everything is stored in the database, so schedules, on/off states and run histor
 survive a restart.
 
 There's one task today: **Jellyfin user sync** (below). Others will use the same page.
+
+![The Scheduled tasks page](images/admin-tasks-desktop.png)
 
 ## Jellyfin sign-in for visitors (optional, off by default)
 

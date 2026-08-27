@@ -12,8 +12,13 @@ python app.py
 ```
 
 Open `http://localhost:5000` → public page.
+
+![The public status page](images/public-desktop-light.png)
+
 Open `http://localhost:5000/admin` → asks you to create the admin password on first
 launch (no default password, you choose it). Write it down — there's no "forgot password" flow.
+
+![Admin login, first launch](images/login-desktop.png)
 
 Once you've confirmed it works, `Ctrl+C` to stop — `app.py` is the **dev** server,
 not meant to run 24/7. For continuous/production use, run `python serve_waitress.py`
