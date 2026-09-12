@@ -34,6 +34,17 @@ two things worth doing first:
   worth an extra gate beyond a single password, on top of (not instead of) enabling
   two-factor authentication.
 
+**The external notification API** (`POST /api/notify/admin`, `POST /api/notify/user` —
+see the [Daily Use / Admin Panel Guide](Daily-Use-Admin-Panel-Guide)) is a new
+authenticated surface, off in practice until you generate a key on
+Notifications → Channels. It's guarded by a single shared secret checked against the
+`X-Api-Key` header, not by the admin session/CSRF mechanism the rest of the panel
+uses — deliberately, since it's meant to be called machine-to-machine (currently: the
+sibling Games Portal project) rather than from a browser with a cookie. Treat this key
+like any other credential: anyone who has it can push a message through whichever
+channels you have configured, or queue one for any signed-in visitor. Regenerating it
+from the same page invalidates the old value immediately.
+
 These two intervals are independent — don't confuse them: the health checker polls each
 service's `check_url` on its own schedule, unrelated to how often a visitor's browser
 reloads the public page.

@@ -78,11 +78,12 @@ sections (services, incidents, resources, VMs...) can be reordered from Settings
   public card, so it's visible at a glance which service has something pending —
   only a count, never the report's own text/contact info.
 - **Integrations**: read-only status/log checks for Jellyfin, Jellyseerr, *Arr apps,
-  Bazarr, Tdarr, and Byparr. Optionally link one to a service, opt it into public
+  Bazarr, Tdarr, Byparr, qBittorrent, and **Games Portal** (a sibling Steam-game-request
+  project — see below). Optionally link one to a service, opt it into public
   display to show that service's API health on its public card, and/or let a failing
   check auto-open an incident on that service (off by default, to avoid noise from a
   flaky check). Tdarr and Byparr don't use an API key at all — leave that field blank
-  for those two.
+  for those two; qBittorrent logs in with a username/password instead of a key.
 - **Resources**: CPU (with per-core breakdown and temperature, Windows only), memory,
   disks (auto-detected, with volume labels where available, and — Windows only —
   per-disk temperature and per-disk read/write throughput, replacing the old
@@ -149,6 +150,41 @@ The Notification channels page (`/admin/notifications`), showing which push chan
 are configured:
 
 ![Notification channels page](images/admin-notifications-desktop.png)
+
+## Per-user notifications (optional, off by default)
+
+Turned on from **Notifications → Per-user notifications**. Once enabled, a signed-in
+visitor (see Jellyfin sign-in below) gets their own notification settings on their
+**account page**: an email address and/or Discord user ID, and a checkbox per event
+per channel — replies to their own problem reports, something they requested
+becoming available, maintenance on any service, announcements the admin sends out,
+Seerr events (approvals/declines/issues), and **game requests from Games Portal**, if
+that integration is configured (see below). Each event/channel combination defaults
+to on or off independently — the chatty ones (maintenance, Games Portal requests)
+default off, the ones that are a direct reply to something the person did (their own
+report, their own request) default on. An admin can also set the **portal-wide
+default** for each toggle (for anyone who hasn't visited their account page yet) and,
+separately, **force-apply** a value to everyone who already has, from the same
+Per-user notifications page. Delivery happens on a short delay via a background task,
+never from the action that triggered it, so nothing in the admin panel ever waits on
+an email or a Discord DM actually being sent.
+
+## External notification API (optional, off until a key is generated)
+
+A second, small integration surface on **Notifications → Channels**: lets another app
+on the *same server* deliver its own notifications through this portal's channels
+above, instead of building its own Discord/email setup from scratch. Two endpoints,
+guarded by one generated API key (view/regenerate from that page):
+
+- `POST /api/notify/admin` — goes to the same admin channels (Discord webhook, ntfy,
+  admin email list) any incident/maintenance alert already uses.
+- `POST /api/notify/user` — queued for one signed-in visitor, subject to their own
+  per-user notification preferences above.
+
+This is what powers the **Games Portal** integration above: Games Portal calls these
+two endpoints instead of running its own notification stack, using a key you generate
+here and hand to it. If you're not running anything that needs this, there's nothing
+to set up — no key means the API refuses every request.
 
 ## Discord Bot (optional, separate from the webhook notifications above)
 
@@ -357,13 +393,21 @@ Reports submitted **anonymously** (before sign-in was enabled, or with the login
 off) have no account to show a reply on, and the admin page says so rather than
 letting you write into the void.
 
-**Their settings**, deliberately minimal for now:
+**Their settings:**
 
 - **Theme** — Auto / Dark / Light, applying to *every* device they sign in on. The
   ☀️/🌙 button still works and takes priority on the device you press it; pressing it
   just updates this setting too. Nothing changes for visitors who aren't signed in.
 - **Contact details** — pre-fills the contact box on the report form so they don't
   retype it each time.
+- **Notification preferences** — only shown once the admin has turned on per-user
+  notifications (see above): an email and/or Discord user ID, and a checkbox per
+  event per channel (their own reports, requests, maintenance, announcements, Seerr
+  events, and Games Portal requests if that's set up). If they also have a linked
+  Jellyseerr/Overseerr account, their email/Discord ID here can be filled in
+  automatically from it, and a "Use these details here" button copies it manually
+  too — either direction, this portal's own copy and Seerr's stay in sync, since
+  saving here writes back to Seerr as well.
 
 ## Two-factor authentication (optional, confirmed working)
 

@@ -15,8 +15,9 @@ status-portal/
   config.py               # all configuration, read from env vars / .env
   db.py                    # the entire SQLite layer
   monitoring.py            # CPU/RAM/disk/GPU/VM snapshot + host/VM power controls
-  integrations.py          # read-only Jellyfin/*Arr/Jellyseerr/Bazarr/Tdarr/Byparr status checks
-  notifications.py         # optional Discord/ntfy push notifications
+  integrations.py          # read-only Jellyfin/*Arr/Jellyseerr/Bazarr/Tdarr/Byparr/qBittorrent/Games Portal status checks
+  notifications.py         # optional Discord/ntfy/email push notifications (admin alerts)
+  user_notify.py           # per-user notifications + the external notification API's delivery
   discord_bot.py           # optional Discord bot (presence, self-editing status message, /snapshot)
   twofactor.py             # optional TOTP two-factor authentication
   logging_setup.py         # crash/error logging to instance/logs/app.log

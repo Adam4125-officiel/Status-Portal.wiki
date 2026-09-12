@@ -22,8 +22,11 @@ emergency rollback - all against in-memory zips and a mocked `requests`, never a
 real download and never a real restart), service grouping,
 the slow-status/high-load logic, host/VM/app/Discord-bot restart controls (against
 a mocked `subprocess.run`/`os.execv`/fake event loop - the real commands and a real
-Discord gateway connection are never invoked by the test suite), and the
-Jellyfin/*Arr/Jellyseerr/Bazarr/Tdarr/Byparr status parsing (against mocked
-responses - there's no way to test against real instances of those, or the
-Windows-only temperature/per-disk-I/O code, from here). Not part of
+Discord gateway connection are never invoked by the test suite), the
+Jellyfin/*Arr/Jellyseerr/Bazarr/Tdarr/Byparr/qBittorrent/Games Portal status parsing
+(against mocked responses - there's no way to test against real instances of those,
+or the Windows-only temperature/per-disk-I/O code, from here), per-user notifications
+(the queue, channel gating, admin defaults/overrides), and the external notification
+API (`/api/notify/admin`/`/api/notify/user` — key validation, payload checks, and the
+handoff into the same delivery paths above). Not part of
 `requirements.txt` since nothing here needs `pytest` at runtime.
