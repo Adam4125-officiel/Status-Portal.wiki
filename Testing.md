@@ -28,5 +28,10 @@ Jellyfin/*Arr/Jellyseerr/Bazarr/Tdarr/Byparr/qBittorrent/Games Portal status par
 or the Windows-only temperature/per-disk-I/O code, from here), per-user notifications
 (the queue, channel gating, admin defaults/overrides), and the external notification
 API (`/api/notify/admin`/`/api/notify/user` — key validation, payload checks, and the
-handoff into the same delivery paths above). Not part of
+handoff into the same delivery paths above). It also covers sign-in
+throttling, the kiosk, the display device API (including a golden-file test that keeps
+its default answer byte-for-byte stable), TCP checks, TLS expiry alerts, unified search
+and Seerr requesting, and `tests/test_conventions.py`, a fast check that enforces the
+project's coding rules. CI runs the tests, lint, a dependency audit and a Docker start
+check on every pull request. Not part of
 `requirements.txt` since nothing here needs `pytest` at runtime.

@@ -16,7 +16,7 @@ point — it's the tool for when something has gone wrong. It prints every step.
 
 ## The admin panel
 
-`/admin/about` shows your version, the latest available one, and an **Update now**
+`/admin/about` (**Updates & backups** in the menu) shows your version, the latest available one, and an **Update now**
 button that does the same thing and then restarts the portal for you. It asks you
 to type `UPDATE` to confirm, and for a fresh 2FA code if you have 2FA enabled —
 the same protection as the host restart/shutdown controls, because installing new
@@ -33,6 +33,20 @@ code is at least as powerful.
 5. Start it back up.
 
 No database migration step, no export/import, whichever route you take.
+
+## Your data: backups and restore
+
+The same **Updates & backups** page has **Database backup and restore**. *Download a
+backup* gives you a zipped snapshot of `instance/portal.db` (it asks for a 2FA code if
+you use 2FA); *Restore* replaces the current database with an uploaded backup, after
+saving the current one to `instance/db_backups/` first, then restarts the portal. The
+portal also makes its own daily backup there at 03:00 UTC and keeps the last 7 (the
+**Back up the database** task on Scheduled tasks). Back up before a major update.
+
+**Files a release drops.** Since 2.0.0 an update also removes files that a new release no
+longer ships (each is backed up first and put back if you roll back). `.env`, `instance/`
+and `static/uploads/` are never touched. If you update by hand, delete stale files
+yourself or extract into a clean folder.
 
 ## Stable vs unstable
 

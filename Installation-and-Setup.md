@@ -2,7 +2,7 @@
 
 ## Running it with native Python (recommended)
 
-You need Python 3.10+ on the machine that will host this.
+You need **Python 3.11 or newer** on the machine that will host this.
 
 ```bash
 cd status-portal
@@ -16,7 +16,7 @@ Open `http://localhost:5000` → public page.
 ![The public status page](images/public-desktop-light.png)
 
 Open `http://localhost:5000/admin` → asks you to create the admin password on first
-launch (no default password, you choose it). Write it down — there's no "forgot password" flow.
+launch (no default password, you choose it). It must be at least 12 characters. Write it down — there's no "forgot password" button on the web page. If you do lose it, create an empty file named `RESET_PASSWORD` in the app's `instance/` folder: the next time the login page loads, the password is erased and the portal goes back to first-run setup (which only accepts connections from your local network), and the file deletes itself.
 
 ![Admin login, first launch](images/login-desktop.png)
 

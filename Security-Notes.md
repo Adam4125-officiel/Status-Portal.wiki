@@ -1,14 +1,45 @@
 # Security Notes
 
 A few things are already in place for running this on the open internet, not just a
-LAN/Tailscale: security response headers (CSP, `X-Frame-Options`, etc.) on every
-response, hardened session cookie flags, CSRF protection on every admin action, a
-login lockout after 5 failed admin-login attempts (5 min cooldown, applies to 2FA
-codes too if enabled), optional two-factor authentication (see the [Daily Use / Admin
-Panel Guide](Daily-Use-Admin-Panel-Guide)), generic error pages instead of default framework ones, and
-optional `ProxyFix` support (`PORTAL_BEHIND_PROXY`) for correct behavior behind a
-reverse proxy. None of this replaces putting a real reverse proxy/WAF/TLS in front if
-you expose this beyond a VPN - it just means the app itself isn't the weak link.
+LAN/Tailscale:
+
+- **Response headers** on every page: a Content-Security-Policy (`script-src 'self'` —
+  no inline scripts, so an injected script can't run), `X-Frame-Options`, and a
+  `Strict-Transport-Security` header once you set `PORTAL_FORCE_HTTPS_COOKIES=true`.
+  Uploaded logos are served so they can't run scripts.
+- **Hardened session cookie**, and CSRF protection on every admin action. Sign-out and
+  database backup downloads are CSRF-protected forms too.
+- **Password rules**: a new admin password must be at least **12 characters** (a shorter
+  existing password keeps working until you change it).
+- **Sign-in lockouts are per client**, not global — a stranger typing wrong passwords
+  can't lock *you* out. Five wrong admin passwords lock that one client (address) for
+  5 minutes; a much larger global budget remains as a backstop against guessing spread
+  over many addresses. Wrong two-factor codes (and wrong current-password prompts on
+  signed-in forms) have their **own** budget that only someone who already has the
+  password or a session can reach, so they can't be used to lock you out either. Visitor
+  (Jellyfin) sign-ins have a separate budget again, and the public "Report a problem"
+  form is rate-limited per client too.
+- **Optional two-factor authentication** (see the [Daily Use / Admin Panel
+  Guide](Daily-Use-Admin-Panel-Guide)). Turning it on requires your current password, so
+  a stolen session can't enrol someone else's authenticator.
+- **Anonymous requests are cheap to refuse**: the large upload allowance used by the
+  database restore applies only to a signed-in admin, so an anonymous client can't make
+  the server swallow a 128 MB body.
+- **Visitors can only request through Seerr as themselves.** A signed-in visitor whose
+  Jellyfin account isn't linked to a Seerr account is told to sign in to Seerr once (or
+  ask you to import them) instead of having the request run as Seerr's admin.
+- Generic error pages instead of default framework ones, and `PORTAL_BEHIND_PROXY` for
+  correct behavior behind a reverse proxy.
+
+**Set `PORTAL_BEHIND_PROXY=true` if a proxy or tunnel sits in front.** Lockouts and rate
+limits are per client address, and without it every visitor arriving through a tunnel on
+the same machine looks like `127.0.0.1` — they then share one budget, like the old global
+counter. (Before 2.0.1 this setting silently had no effect under the production server;
+it now works.) Leave it `false` if the port is reachable directly, so spoofed
+`X-Forwarded-*` headers aren't trusted.
+
+None of this replaces putting a real reverse proxy/WAF/TLS in front if you expose this
+beyond a VPN - it just means the app itself isn't the weak link.
 
 **If you turn on Jellyfin sign-in** (Settings → User accounts), be aware of exactly
 what that does: it publishes a **Jellyfin login form** wherever this portal is
@@ -17,7 +48,7 @@ accepting Jellyfin credentials over whatever transport this portal is served on,
 the TLS advice below stops being optional. Passwords are only ever passed straight
 through to Jellyfin and are never stored, logged, or put in the session cookie — but
 that doesn't help if the connection itself is plaintext. It's off by default for
-this reason. Failed sign-ins are rate-limited separately from the admin login, so
+this reason. Failed sign-ins are rate-limited separately from the admin login (and per client), so
 neither can lock the other out.
 
 **If you're considering exposing this beyond a private network** (Tailscale/LAN),

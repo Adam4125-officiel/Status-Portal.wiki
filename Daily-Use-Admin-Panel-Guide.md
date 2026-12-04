@@ -4,11 +4,24 @@ Everything happens in `/admin`. Click **+ New** on either the Services or Integr
 list for a short wizard that asks whether you want a service, a status check, or both
 created together (the common case for Jellyfin/*Arr/Jellyseerr).
 
-The public page auto-refreshes on its own (see `PORTAL_PUBLIC_REFRESH_SECONDS` in the
+The public site has up to four tabs: **Status** (announcements, services, incidents and
+maintenance), **Server** (resources, VMs and Jellyfin activity — each part only if you
+enabled it for the public), **Media activity** and **Practical info**. A tab only appears
+when it has something it's allowed to show. The public page auto-refreshes on its own (see `PORTAL_PUBLIC_REFRESH_SECONDS` in the
 [Configuration Reference](Configuration-Reference)), has a light/dark theme toggle, and its content
 sections (services, incidents, resources, VMs...) can be reordered from Settings.
 
 ![The Services list in /admin](images/admin-dashboard-desktop.png)
+
+**Finding your way around.** `/admin` opens on an **Overview**: a short list of things
+that need attention (worst first) built from what the portal already knows. The menu is
+grouped by what you're doing — *Status* (Services, Incidents, Maintenance), *Public
+content* (Announcements, Info page, Settings), *Connections* (Integrations, User accounts,
+Display device), *Notifications* (Channels, Discord bot, Per-user notifications, Seerr
+approvals) and *System* (Resources & VMs, Scheduled tasks, Logs, System, Security,
+Updates & backups). On a phone the menu collapses into a dropdown. The floating
+**Search** button on every admin page searches the admin panel itself — type a setting's
+name ("disk alert", "retention", "2fa") and it takes you straight to the page and field.
 
 - **Services**: add/edit your services (Jellyfin, SMB...), with an optional main link
   (leave it blank to hide the public "Open" button), icon, status, group/category, and
@@ -36,7 +49,13 @@ sections (services, incidents, resources, VMs...) can be reordered from Settings
   outage on its account. The public page shows a small badge on a service's card
   while it's mid-retry or still inside its startup grace period, so a visitor can
   tell the difference between "actually down" and "still figuring that out." Each
-  service's card also shows a rolling **30-day uptime percentage**.
+  service's card also shows a rolling **30-day uptime percentage** and a 90-day strip
+  of daily uptime. A service can be checked **over HTTP or by opening a TCP port**
+  (pick the *Check type*; use TCP for something that doesn't speak HTTP, such as an SMB
+  share at `192.168.1.x:445` or a database). For services checked over HTTPS, a daily
+  task reads the **TLS certificate** and sends one notification when fewer than N days
+  are left (default 14, set under Settings → *TLS certificate warning*); the expiry
+  date shows on the Services page.
   Optionally set an **API health check mode** (Off / Degrade / Down) — if this
   service has an enabled Integration linked to it (see Integrations below) with
   "Show on public" turned on, that integration's own API reachability gets folded
@@ -46,13 +65,27 @@ sections (services, incidents, resources, VMs...) can be reordered from Settings
   pre-filled from admin-configured defaults (Settings → Service defaults) instead of
   hardcoded values — pre-fill only, changing the defaults later never affects a
   service that already exists.
-- **Announcements**: banner at the top of the public portal. `**bold**`, auto-clickable links.
+- **Announcements**: banner at the top of the public portal, written in Markdown — lists,
+  headings, links, and GitHub-style alerts like `> [!WARNING]` (see [Writing messages](Writing-messages)).
+  **Preview** buttons under the message show it on the page, as an email and on Discord
+  before you publish.
+  Each one can be **pinned** and can have an optional *Starts showing at* / *Stops
+  showing at* time (UTC), so you can write one ahead of time or let it expire on its own;
+  the list shows which are showing now. On the form you can also tick **Also send as a
+  notification**: by **email** (to every signed-in visitor who has announcement emails
+  on, see Per-user notifications) and/or as a **Discord channel post** (needs the bot
+  and a channel ID set on Discord bot → servers). Leave both unticked for a plain
+  banner. A **Send** button on each row re-sends it later, e.g. after fixing a typo.
+  An announcement that isn't currently showing can't be sent.
 - **Incidents**: history of outages/maintenance, with status
   (investigating → identified → monitoring → resolved), an optional description, and
   a per-incident timeline of updates you (or the health checker) post over time.
   An incident can cover **more than one service** — check as many as apply, or none
-  for a general/site-wide notice. Each open/resolve/update can push a Discord/ntfy
-  notification if configured (see the [Configuration Reference](Configuration-Reference)). Old
+  for a general/site-wide notice. Descriptions and updates are Markdown too. Each
+  open/resolve/update can push a Discord/ntfy/email notification if configured. When
+  several services go down in the same check (a host crash, say), you get **one** alert
+  listing them all, not one per service, and the recovery alert says how long each was
+  down (see the [Configuration Reference](Configuration-Reference)). Old
   *resolved* incidents can be auto-hidden from the public page's initial view after a
   configurable number of days (Settings) — a still-open incident is never hidden
   regardless of age — with a "Load more incidents" button to page through full
@@ -122,13 +155,18 @@ sections (services, incidents, resources, VMs...) can be reordered from Settings
   background tasks are currently running (its own "Jellyfin activity" section,
   toggle in Settings) regardless of whether the high-load thresholds are tripped.
 - **Info page**: free text at the bottom of the page (SMB access, VPN, contact...).
-- **Settings**: site name, a custom **logo** (also used as the browser-tab favicon),
+- **Settings**: site name, the portal's **public address** (used only to put links
+  back to the portal in emails, Discord posts and ntfy pushes), a custom **logo** (also used as the browser-tab favicon),
   per-cell public resource-monitor visibility, high-load thresholds, an auto-hide
   age threshold for old incidents/maintenance history, per-service defaults for the
-  "New service" form, admin password, current health-check/refresh intervals,
+  "New service" form, current health-check/refresh intervals, **kiosk mode** (below),
   whether push notifications are configured, and the **order the public page's
   sections appear in** (up/down buttons — the top status banner and footer always
   stay fixed).
+- **Security**: the admin password (at least 12 characters), two-factor status, the
+  session timeout, **Sign out all other sessions**, the notification and display API
+  keys, and a short checklist of what's set up well and what isn't (HTTPS, proxy
+  settings...).
 - **Discord Bot**: a separate, optional real bot connection (not just a webhook) — see
   its own section below.
 - **Two-factor authentication**: `/admin/2fa` — see its own section below.
@@ -145,6 +183,19 @@ time with a "UTC" label instead of silently showing the wrong time.
 An incident's timeline, as visitors see it on the public page:
 
 ![An incident with its timeline of updates](images/incident-detail-desktop.png)
+
+Every alert is coloured by what it is about (red for down, green for recovered, purple
+for maintenance...), on every channel: a styled email with a button back to the portal,
+a coloured embed in Discord, and an ntfy push whose priority follows (an outage buzzes
+louder than a recovery). The buttons and links need **Settings → Public page → Public
+address of this portal**; without it alerts still go out, just without links.
+**Preview every email and Discord message** at the bottom of the Channels page shows
+them all with sample data, without sending anything.
+
+If a service has **retries** set, they also apply to its linked integration's API check
+(since 2.1.0): one slow API answer no longer opens an incident on its own. And a
+per-user notification that fails to send (mail server or Discord down) is retried with
+a growing delay for about three hours before it's given up on.
 
 The Notification channels page (`/admin/notifications`), showing which push channels
 are configured:
@@ -192,7 +243,12 @@ to set up — no key means the API refuses every request.
 
 - Update its own presence/status (e.g. "✅ All services up!") on a timer, and/or
 - Respond to a `/status`-style **slash command** (name configurable) in any channel it
-  can see, by posting a status summary embed — then keep **editing that same message**
+  can see, by posting a status summary laid out for phones: a headline saying what's
+  wrong ("🔴 Sonarr is down"), problems first, every other service in two columns,
+  services excluded from the overall status in their own *Not counted* group, times
+  shown in each reader's own time zone ("down since 12 minutes ago"), the server's
+  resources as a compact block in a second box, and link buttons to the status page
+  when the public address is set — then keep **editing that same message**
   on a timer instead of posting a new one each time, to avoid spamming the channel.
   This survives an app restart: the tracked message id is stored in the database, not
   just in memory, so it keeps editing the same message rather than starting a new one.
@@ -290,7 +346,12 @@ it's already running tells you so instead of starting a second copy.
 Everything is stored in the database, so schedules, on/off states and run history all
 survive a restart.
 
-There's one task today: **Jellyfin user sync** (below). Others will use the same page.
+Tasks on this page today: **Jellyfin user sync**, **Seerr contact sync**, **Per-user
+notifications** (the delivery queue), **Media activity refresh**, **Seerr approval
+check**, **App version check**, **Update check**, **Discord bot watchdog**, **Back up
+the database** (daily 03:00 UTC, keeps the last 7 in `instance/db_backups/`), **Prune old
+check results**, and **Check TLS certificate expiry**. They all share this page's
+schedule, Run now and history.
 
 ![The Scheduled tasks page](images/admin-tasks-desktop.png)
 
@@ -422,14 +483,16 @@ To enable it:
 1. Go to `/admin/2fa` → **Enable 2FA**.
 2. Scan the QR code with your authenticator app (or enter the manual key shown
    below it if you can't scan).
-3. Enter the 6-digit code it shows you, to confirm you scanned it correctly.
+3. Enter your **current password** and the 6-digit code it shows, to confirm you
+   scanned it correctly.
 
 Once enabled:
 
 - **Login becomes two steps**: password, then a code. A wrong password never even
-  reaches the code prompt; a wrong code doesn't get you in either. The same login
-  lockout (5 failed attempts, 5 minute cooldown) applies to wrong codes exactly
-  like wrong passwords.
+  reaches the code prompt; a wrong code doesn't get you in either. Wrong codes
+  count against their own lockout budget (5 failed attempts, then a 5 minute
+  cooldown), separate from wrong passwords, so nobody can lock you out by guessing at
+  the login page.
 - **Restarting or shutting down the host asks for a fresh code**, even if you're
   already logged in — a stolen or replayed session cookie alone isn't enough to
   trigger the single most destructive thing this app can do.
@@ -449,6 +512,87 @@ than knowing the admin password.
 
 Requires the `pyotp` and `qrcode` packages (both in `requirements.txt` — nothing
 extra to install if you already ran `pip install -r requirements.txt`).
+
+## Search and requests (for signed-in visitors)
+
+When a Jellyfin integration and/or a Jellyseerr/Overseerr integration is set up, a
+signed-in visitor gets a search box at the top of the **Media activity** tab. It
+searches Jellyfin and Seerr together and shows results while they type (from three
+characters). Each result says whether it's already in the library; anything that isn't
+has a **Request** button, which first shows a confirmation page (which seasons, for a
+series) before anything is sent to Seerr. Searching needs a signed-in visitor, is
+rate-limited per person (`PORTAL_SEARCH_RATE_LIMIT`), and says "search is unavailable
+right now" rather than "nothing found" if Jellyfin or Seerr can't be reached.
+
+A request is made **as that person in Seerr**, so it follows your Seerr approval rules
+and quotas. A visitor whose Jellyfin account isn't linked to a Seerr user can't request:
+they're told to sign in to Seerr once with their Jellyfin account, or to ask you to
+import them. Their account page also lists **Your requests** (the 10 most recent, older
+ones folded away) with where each stands.
+
+## Seerr approvals
+
+`/admin/notifications/seerr` (**Notifications → Seerr approvals**) shows how many
+Jellyseerr/Overseerr requests are waiting for you to approve — admin-only, never on the
+public page — and can **send a Discord DM** to the people you list when a new one
+arrives. It's off until you list user IDs (empty means nobody). It needs the Discord bot
+running, and Discord only lets a bot DM someone who shares a server with it and allows
+DMs from server members. The count refreshes via the *Seerr approval check* task, or
+press **Check now**.
+
+## Kiosk mode (optional, off by default)
+
+A full-screen display for a wall-mounted TV or a spare tablet: no menu, no footer, one
+view at a time, rotating on a timer. Turn it on under **Settings → Kiosk mode**, pick
+how many seconds each view stays up (5–300) and which views rotate: **Services**,
+**Incidents & maintenance**, **Announcements**, **Virtual machines**, **Server
+resources**. Then open `http://<portal>/kiosk` in the display's browser (there's an
+"Open kiosk display" link next to the setting; the public page doesn't advertise it).
+
+- It only shows what a visitor could already see: a VM or resource view appears only if
+  that part is enabled for the public page, and a view with nothing to show (no
+  announcements, say) is skipped. With nothing ticked it falls back to Services.
+- It updates itself in place without reloading, so the rotation never restarts. A view
+  too tall for the screen scrolls to the bottom and back, so give long lists a longer slot.
+- There's no theme button on the display; it follows that browser's saved theme or the
+  OS setting. Set it once from the normal portal page in the same browser.
+- While kiosk mode is off, `/kiosk` returns "not found".
+
+## Display device API (Status-ESP, Jelly Portal plugin)
+
+`/admin/device` (**Connections → Display device**) turns on a small, read-only JSON
+summary at `GET /api/device/summary` for a dedicated status display. The primary use is
+**Status-ESP**, firmware for a small ESP8266 screen (GeekMagic SmallTV); the **Jelly Portal**
+Jellyfin plugin uses the same endpoint to show the portal's status inside Jellyfin. Both
+live in their own repositories.
+
+1. On the page, tick **Enable the display device API** and save — the first time this
+   generates a key. It's a different key from the notification API's, and it can only
+   read.
+2. In the display's own web interface, enter the **portal address** (plain `http://`,
+   your LAN address and port, e.g. `http://192.168.1.10:5000` — these displays can't do
+   HTTPS), the **key**, and which parts to show.
+3. To check it from a computer: `curl -H "X-Api-Key: YOUR_KEY" "http://192.168.1.10:5000/api/device/summary?sections=services,incidents"`.
+
+The key goes in the `X-Api-Key` header only. While the API is off, or no key exists, the
+address answers "not found" to everyone; a wrong key is refused. The answer is kept
+small (a few KB) by design: sections are `services`, `incidents`, `maintenance`,
+`announcements`, `resources` and, only when named, `vms`; optional parameters
+(`services=all`, `resources=all`, `jellyfin=1`, `detail=full`) ask for more. The admin
+page shows each one with a live example response. Unlike the public pages, it includes
+resources and VMs even if you hide them from visitors — the key is what gates it, so treat
+it like a password and keep it to a network you trust. **Regenerate key** invalidates the
+old one at once; disabling keeps the key so the same device can reconnect later.
+
+## Logs
+
+**System → Logs** (`/admin/logs`) shows what the portal has written to `instance/logs/`:
+background errors, the health-check loop, the bot, the updater. Choose how many entries
+to show and a minimum level (so you can see only warnings and errors), switch on **Live**
+to watch new entries arrive, and **Download full log** to get the file as a `.log`.
+Tracebacks stay attached to the error that caused them. The log rotates daily and keeps
+`PORTAL_LOG_RETENTION_DAYS` days (default 7); older days are listed as downloadable files.
+Times are the server's own clock, not your browser's.
 
 ## Outside the page itself
 
