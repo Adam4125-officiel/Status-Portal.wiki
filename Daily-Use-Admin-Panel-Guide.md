@@ -90,16 +90,34 @@ name ("disk alert", "retention", "2fa") and it takes you straight to the page an
   configurable number of days (Settings) — a still-open incident is never hidden
   regardless of age — with a "Load more incidents" button to page through full
   history.
-- **Maintenance**: schedule a start/end time for one or more services (checked from
-  a list) and they're automatically flipped to "maintenance" and back — no need to
-  remember to toggle it manually on either end. Each service's own health check is
-  paused for the duration, so it won't falsely open an incident while intentionally
-  offline, and each one restores to its own pre-maintenance status independently. A
-  scheduled window can be edited afterward (title, description, times); once it's
-  already active its service list locks (to avoid orphaning the restore-state
-  snapshot) but everything else stays editable. Ended maintenance windows are never
-  shown on the initial public page load, but are reachable via a "Show maintenance
-  history" button (also respects the auto-hide age setting above).
+- **Maintenance**: a window covers the services you tick and, optionally, a **target
+  machine** (the host, or one of your VMs). A machine covers every service whose *Runs on*
+  is that machine, worked out live: a service you map onto the VM later is covered too.
+  For the host, **Include its VMs** (on by default) also covers everything on its VMs. The
+  checklist is grouped by machine and tags what the chosen machine already covers
+  *(via machine)*; **+30m / +1h / +2h / +4h** set the end from the start time. All times
+  are UTC.
+  - While a window is in progress its services show *maintenance*, their checks keep
+    running but never open an incident, and nothing is written into the service itself,
+    so overlapping windows just work.
+  - **Maintenance now**: a one-click button on each VM row (*Resources & VMs*) and each
+    service row (*Services*) starts a one-hour window right away.
+  - **While it runs** you can still change its services and machine, **extend** it
+    (+30m, +1h or any number of minutes — the public page shows an *Extended* badge and
+    the original end, and one "maintenance extended" notification goes out), and post
+    **progress updates** (Markdown, shown under the window on the public page, optionally
+    notified like the start and end).
+  - **Recurring**: *Maintenance → Recurring* turns a schedule (weekdays, a UTC start time,
+    a duration, services and/or a machine) into ordinary windows for the next 7 days.
+    Switch it off, skip the next occurrence, or edit it (future windows are remade).
+    A fixed UTC time moves by an hour against your local time when daylight saving
+    changes.
+  - **Dependents**: a service that depends (directly or through others) on one in
+    maintenance gets a *May be disrupted* note on its public card, in its own colour. It
+    is only a note: its status, the overall status and incidents don't change. The parent
+    is named only if that service shows its dependencies publicly.
+  - Ended windows are never shown on the initial public page load, but are reachable via
+    a "Show maintenance history" button (also respects the auto-hide age setting above).
 - **Reports**: a public **"Report a problem"** link (in the footer, and on each
   service card to reference that specific service) lets a visitor flag something
   wrong, separate entirely from the incident/maintenance system above — an optional
@@ -578,7 +596,9 @@ The key goes in the `X-Api-Key` header only. While the API is off, or no key exi
 address answers "not found" to everyone; a wrong key is refused. The answer is kept
 small (a few KB) by design: sections are `services`, `incidents`, `maintenance`,
 `announcements`, `resources` and, only when named, `vms`; optional parameters
-(`services=all`, `resources=all`, `jellyfin=1`, `detail=full`) ask for more. The admin
+(`services=all`, `resources=all`, `jellyfin=1`, `impact=1`, `detail=full`) ask for more —
+`impact=1` adds the list of services that may be disrupted by a maintenance (`imp`), and
+`detail=full` carries the maintenance extras (machine, extension, progress updates). The admin
 page shows each one with a live example response. Unlike the public pages, it includes
 resources and VMs even if you hide them from visitors — the key is what gates it, so treat
 it like a password and keep it to a network you trust. **Regenerate key** invalidates the
